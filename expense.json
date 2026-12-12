@@ -1,0 +1,14 @@
+[
+ {
+  "Amount": 50,
+  "Category": "food"
+ },
+ {
+  "Amount": 120,
+  "Category": "transport"
+ },
+ {
+  "Amount": 30,
+  "Category": "food"
+ }
+]

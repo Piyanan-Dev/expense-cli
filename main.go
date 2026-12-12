@@ -8,19 +8,15 @@ import (
 	"strconv"
 )
 
-const fileName = "expenses.json"
+const filename = "expense.json"
 
 type Expense struct {
 	Amount   float64
 	Category string
 }
 
-func (e *Expense) Format() string {
-	return fmt.Sprintln(e.Amount, e.Category)
-}
-
-func loadExpense() ([]Expense, error) {
-	raw, err := os.ReadFile("expenses.json")
+func load() ([]Expense, error) {
+	raw, err := os.ReadFile(filename)
 	if errors.Is(err, os.ErrNotExist) {
 		return []Expense{}, nil
 	}
@@ -32,118 +28,90 @@ func loadExpense() ([]Expense, error) {
 	if err != nil {
 		return nil, err
 	}
-	return list, err
+	return list, nil
 }
 
-func saveExpenses(list []Expense) error {
-	data, err := json.MarshalIndent(list, "", "  ")
+func save(list []Expense) error {
+	data, err := json.MarshalIndent(list, "", " ")
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(fileName, data, 0644)
+	return os.WriteFile(filename, data, 0644)
 }
 
 func main() {
-
 	if len(os.Args) < 2 {
-		fmt.Println("usage: add <amount> <category>")
+		fmt.Println("usage: add <amound> <category> | list | total [category]")
 		return
 	}
-
-	command := os.Args
-
-	switch command[1] {
+	switch os.Args[1] {
 	case "add":
-		if len(command) < 4 {
+		if len(os.Args) < 4 {
 			fmt.Println("usage: add <amount> <category>")
 			return
 		}
-
-		amount, err := strconv.ParseFloat(command[2], 64)
-
+		amount, err := strconv.ParseFloat(os.Args[2], 64)
 		if err != nil {
-			fmt.Println("Invalid amount :", command[2])
+			fmt.Println("Invalid amount:", os.Args[2])
 			return
 		}
-
 		if amount <= 0 {
-			fmt.Println("Invalid must be positive")
+			fmt.Println("amount must be positive")
 			return
 		}
-		e := Expense{Amount: amount, Category: command[3]}
-
-		list, err := loadExpense()
+		list, err := load()
 		if err != nil {
-			fmt.Println("laod error:", err)
+			fmt.Print("Load Err", err)
 			return
 		}
-
+		e := Expense{Amount: amount, Category: os.Args[3]}
 		list = append(list, e)
-		err = saveExpenses(list)
+		err = save(list)
 		if err != nil {
-			fmt.Println("save error:", err)
+			fmt.Println("Save Err:", err)
 			return
 		}
-		fmt.Println("added", e.Format())
-
-	case "transport":
-		if len(command) < 4 {
-			fmt.Println("usage: add <amount> <category>")
-			return
-		}
-
-		amount, err := strconv.ParseFloat(command[2], 64)
-
-		if err != nil {
-			fmt.Println("Invalid amount :", command[2])
-			return
-		}
-
-		if amount <= 0 {
-			fmt.Println("Invalid must be positive")
-			return
-		}
-
-		e := Expense{Amount: amount, Category: command[3]}
-		list, err := loadExpense()
-		if err != nil {
-			fmt.Println("load error:", err)
-			return
-		}
-		list = append(list, e)
-
-		err = saveExpenses(list)
-		if err != nil {
-			fmt.Println("save error:", err)
-			return
-		}
-		fmt.Println("added:", e.Format())
-
+		fmt.Printf("added: %.2f %s", amount, os.Args[3])
 	case "list":
-		list, err := loadExpense()
+		list, err := load()
 		if err != nil {
-			fmt.Println("load error", err)
+			fmt.Print("Load Err", err)
 			return
 		}
 		if len(list) == 0 {
 			fmt.Println("no expenses yet")
 			return
 		}
-		for i, e := range list {
-			fmt.Printf("%d. %s\n", i+1, e.Format())
+		for i, expense := range list {
+			fmt.Printf("%d. %.2f %s\n", i+1, expense.Amount, expense.Category)
 		}
 	case "total":
-		list, err := loadExpense()
+		list, err := load()
 		if err != nil {
-			fmt.Println("load error:", err)
+			fmt.Print("Load Err", err)
 			return
 		}
-		var sum float64
-		for _, e := range list {
-			sum += e.Amount
+
+		if len(os.Args) > 2 {
+			var count float64 = 0
+			for _, expense := range list {
+				{
+					if os.Args[2] == expense.Category {
+						count += expense.Amount
+					}
+				}
+			}
+			fmt.Printf("total %s: %.2f", os.Args[2], count)
+			return
 		}
-		fmt.Printf("total : %.2f\n", sum)
+		var count float64 = 0
+		for _, expense := range list {
+			{
+				count += expense.Amount
+			}
+		}
+		fmt.Printf("total: %.2f", count)
 	default:
-		fmt.Println("unknow command", command[1])
+		fmt.Println("unknown command:", os.Args[1])
 	}
 }
