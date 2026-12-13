@@ -10,5 +10,9 @@
  {
   "Amount": 30,
   "Category": "food"
+ },
+ {
+  "Amount": 50,
+  "Category": "food"
  }
 ]

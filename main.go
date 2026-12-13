@@ -39,6 +39,24 @@ func save(list []Expense) error {
 	return os.WriteFile(filename, data, 0644)
 }
 
+func total(list []Expense) float64 {
+	var count float64 = 0
+	for _, pointer := range list {
+		count += pointer.Amount
+	}
+	return count
+}
+
+func totalByCategory(list []Expense, category string) float64 {
+	var count float64 = 0
+	for _, pointer := range list {
+		if pointer.Category == category {
+			count += pointer.Amount
+		}
+	}
+	return count
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Println("usage: add <amound> <category> | list | total [category]")
@@ -82,35 +100,24 @@ func main() {
 			fmt.Println("no expenses yet")
 			return
 		}
-		for i, expense := range list {
-			fmt.Printf("%d. %.2f %s\n", i+1, expense.Amount, expense.Category)
+		for i, slice := range list {
+			fmt.Printf("%d. %.2f %s\n", i, slice.Amount, slice.Category)
 		}
+
 	case "total":
 		list, err := load()
 		if err != nil {
 			fmt.Print("Load Err", err)
 			return
 		}
-
-		if len(os.Args) > 2 {
-			var count float64 = 0
-			for _, expense := range list {
-				{
-					if os.Args[2] == expense.Category {
-						count += expense.Amount
-					}
-				}
-			}
-			fmt.Printf("total %s: %.2f", os.Args[2], count)
+		if len(os.Args) <= 2 {
+			count := total(list)
+			fmt.Printf("total: %.2f\n", count)
 			return
 		}
-		var count float64 = 0
-		for _, expense := range list {
-			{
-				count += expense.Amount
-			}
-		}
-		fmt.Printf("total: %.2f", count)
+		count := totalByCategory(list, os.Args[2])
+		fmt.Printf("total %s: %.2f\n", os.Args[2], count)
+
 	default:
 		fmt.Println("unknown command:", os.Args[1])
 	}
